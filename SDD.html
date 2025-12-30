@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube API Browser</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .api-status {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+
+        .search-section {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #dee2e6;
+            border-radius: 50px;
+            font-size: 1.1em;
+            transition: all 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .search-btn:active {
+            transform: translateY(0);
+        }
+
+        .results-section {
+            padding: 30px;
+            min-height: 500px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #6c757d;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .video-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .video-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .video-thumbnail {
+            position: relative;
+            width: 100%;
+            height: 160px;
+            overflow: hidden;
+        }
+
+        .video-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .video-card:hover .video-thumbnail img {
+            transform: scale(1.1);
+        }
+
+        .video-duration {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.8em;
+        }
+
+        .video-info {
+            padding: 15px;
+        }
+
+        .video-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .video-meta {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .video-meta span {
+            display: block;
+            margin: 3px 0;
+        }
+
+        .video-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .play-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .audio-btn {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+
+        .details-btn {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .player-section {
+            padding: 0 30px 30px;
+        }
+
+        .player-container {
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .player-container.active {
+            display: block;
+        }
+
+        .player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #333;
+            color: white;
+        }
+
+        .close-player {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5em;
+            cursor: pointer;
+            padding: 5px;
+            line-height: 1;
+        }
+
+        .video-player {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #000;
+        }
+
+        .video-details {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .video-details.active {
+            display: block;
+        }
+
+        .details-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .close-details {
+            background: none;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .details-content h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .detail-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            color: #333;
+        }
+
+        .keywords {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .keyword {
+            background: #e9ecef;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 50px;
+            color: #6c757d;
+            font-size: 1.2em;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        .page-btn {
+            padding: 10px 20px;
+            background: #e9ecef;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .page-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .page-btn:hover:not(.active) {
+            background: #dee2e6;
+        }
+
+        .audio-player {
+            width: 100%;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .audio-player.active {
+            display: block;
+        }
+
+        .audio-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .audio-play-btn {
+            background: #43e97b;
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 1.2em;
+            cursor: pointer;
+        }
+
+        .audio-info {
+            flex: 1;
+        }
+
+        .audio-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .audio-progress {
+            width: 100%;
+            height: 4px;
+            background: #dee2e6;
+            border-radius: 2px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .audio-progress-bar {
+            height: 100%;
+            background: #43e97b;
+            width: 0%;
+            transition: width 0.1s;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 0;
+            }
+
+            .results-grid {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            .search-btn {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+
+            header {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🎬 YouTube API Browser</h1>
+            <div class="subtitle">Search, browse, and play YouTube videos using your local API</div>
+            <div class="api-status" id="apiStatus">Checking API connection...</div>
+        </header>
+
+        <section class="search-section">
+            <div class="search-box">
+                <input type="text" class="search-input" id="searchInput"
+                    placeholder="Search for videos, music, or channels..." autocomplete="off">
+                <button class="search-btn" id="searchBtn">
+                    🔍 Search
+                </button>
+            </div>
+        </section>
+
+        <section class="results-section" id="resultsSection">
+            <div class="loading" id="loading">
+                <p>Enter a search term above to find videos</p>
+            </div>
+
+            <div class="results-grid" id="resultsGrid"></div>
+
+            <div class="no-results" id="noResults" style="display: none;">
+                No results found. Try a different search term.
+            </div>
+
+            <div class="pagination" id="pagination" style="display: none;"></div>
+        </section>
+
+        <section class="player-section">
+            <div class="player-container" id="playerContainer">
+                <div class="player-header">
+                    <span id="playerTitle">Now Playing</span>
+                    <button class="close-player" id="closePlayer">×</button>
+                </div>
+                <iframe class="video-player" id="videoPlayer" frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen>
+                </iframe>
+            </div>
+
+            <div class="audio-player" id="audioPlayer">
+                <div class="audio-controls">
+                    <button class="audio-play-btn" id="audioPlayBtn">▶</button>
+                    <div class="audio-info">
+                        <div class="audio-title" id="audioTitle">Audio Stream</div>
+                        <div class="audio-progress">
+                            <div class="audio-progress-bar" id="audioProgressBar"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="video-details" id="videoDetails">
+                <div class="details-header">
+                    <h3>Video Details</h3>
+                    <button class="close-details" id="closeDetails">×</button>
+                </div>
+                <div class="details-content" id="detailsContent"></div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8000/api/v1';
+        let currentVideo = null;
+        let audioElement = null;
+
+        // DOM Elements
+        const apiStatus = document.getElementById('apiStatus');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const resultsGrid = document.getElementById('resultsGrid');
+        const loading = document.getElementById('loading');
+        const noResults = document.getElementById('noResults');
+        const playerContainer = document.getElementById('playerContainer');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const playerTitle = document.getElementById('playerTitle');
+        const closePlayer = document.getElementById('closePlayer');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audioTitle = document.getElementById('audioTitle');
+        const audioPlayBtn = document.getElementById('audioPlayBtn');
+        const audioProgressBar = document.getElementById('audioProgressBar');
+        const videoDetails = document.getElementById('videoDetails');
+        const detailsContent = document.getElementById('detailsContent');
+        const closeDetails = document.getElementById('closeDetails');
+
+        // Check API connection on load
+        async function checkAPI() {
+            try {
+                const response = await fetch('http://localhost:8000/health');
+                const data = await response.json();
+                apiStatus.textContent = `✅ API Status: ${data.status}`;
+                apiStatus.style.background = 'rgba(76, 175, 80, 0.2)';
+            } catch (error) {
+                apiStatus.textContent = '❌ API Not Connected';
+                apiStatus.style.background = 'rgba(244, 67, 54, 0.2)';
+            }
+        }
+
+        // Search videos
+        async function searchVideos(query) {
+            loading.innerHTML = '<p>🔍 Searching videos...</p>';
+            loading.style.display = 'block';
+            resultsGrid.innerHTML = '';
+            noResults.style.display = 'none';
+            document.getElementById('pagination').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/search?query=${encodeURIComponent(query)}&max_results=20`);
+                const data = await response.json();
+
+                if (data.success && data.results && data.results.length > 0) {
+                    displayVideos(data.results);
+                    loading.style.display = 'none';
+                } else {
+                    loading.style.display = 'none';
+                    noResults.style.display = 'block';
+                }
+            } catch (error) {
+                loading.innerHTML = `<p style="color: #dc3545;">❌ Error: ${error.message}</p>`;
+                console.error('Search error:', error);
+            }
+        }
+
+        // Display videos in grid
+        function displayVideos(videos) {
+            resultsGrid.innerHTML = '';
+
+            videos.forEach(video => {
+                const videoCard = document.createElement('div');
+                videoCard.className = 'video-card';
+                videoCard.dataset.id = video.id;
+
+                // Format duration
+                const duration = formatDuration(video.length_seconds || 0);
+
+                // Format view count
+                const views = formatNumber(video.view_count || 0);
+
+                videoCard.innerHTML = `
+                    <div class="video-thumbnail">
+                        <img src="${getThumbnailUrl(video.id)}" 
+                             alt="${video.title}"
+                             loading="lazy">
+                        <div class="video-duration">${duration}</div>
+                    </div>
+                    <div class="video-info">
+                        <div class="video-title" title="${video.title}">${video.title}</div>
+                        <div class="video-meta">
+                            <span>👤 ${video.author || 'Unknown'}</span>
+                            <span>👁️ ${views} views</span>
+                            <span>⏱️ ${duration}</span>
+                        </div>
+                        <div class="video-actions">
+                            <button class="action-btn play-btn" onclick="playVideo('${video.id}', '${video.title}')">
+                                ▶ Play
+                            </button>
+                            <button class="action-btn audio-btn" onclick="playAudio('${video.id}', '${video.title}')">
+                                🔊 Audio
+                            </button>
+                            <button class="action-btn details-btn" onclick="showDetails('${video.id}')">
+                                📄 Details
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                resultsGrid.appendChild(videoCard);
+            });
+        }
+
+        // Play video in iframe
+        function playVideo(videoId, title) {
+            playerTitle.textContent = title;
+            videoPlayer.src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+            playerContainer.classList.add('active');
+
+            // Scroll to player
+            playerContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Play audio stream
+        async function playAudio(videoId, title) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/audio/${videoId}`);
+                const data = await response.json();
+
+                if (data.success && data.audio_url) {
+                    audioTitle.textContent = title;
+
+                    if (audioElement) {
+                        audioElement.pause();
+                    }
+
+                    audioElement = new Audio(data.audio_url);
+
+                    audioPlayBtn.textContent = '⏸️';
+                    audioPlayBtn.onclick = () => toggleAudioPlayback();
+
+                    audioElement.onplay = () => {
+                        audioPlayBtn.textContent = '⏸️';
+                    };
+
+                    audioElement.onpause = () => {
+                        audioPlayBtn.textContent = '▶';
+                    };
+
+                    audioElement.ontimeupdate = () => {
+                        const progress = (audioElement.currentTime / audioElement.duration) * 100;
+                        audioProgressBar.style.width = `${progress}%`;
+                    };
+
+                    audioElement.onended = () => {
+                        audioPlayBtn.textContent = '▶';
+                        audioProgressBar.style.width = '0%';
+                    };
+
+                    audioElement.play();
+                    audioPlayer.classList.add('active');
+                } else {
+                    alert('Audio stream not available for this video');
+                }
+            } catch (error) {
+                console.error('Audio error:', error);
+                alert('Could not load audio stream');
+            }
+        }
+
+        function toggleAudioPlayback() {
+            if (audioElement.paused) {
+                audioElement.play();
+            } else {
+                audioElement.pause();
+            }
+        }
+
+        // Show video details
+        async function showDetails(videoId) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/video/${videoId}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    const video = data.data;
+                    currentVideo = video;
+
+                    let html = `
+                        <div class="details-grid">
+                            <div class="detail-item">
+                                <div class="detail-label">Channel</div>
+                                <div class="detail-value">${video.author}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Views</div>
+                                <div class="detail-value">${formatNumber(video.view_count)}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Duration</div>
+                                <div class="detail-value">${formatDuration(video.length_seconds)}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Category</div>
+                                <div class="detail-value">${video.category || 'Unknown'}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Published</div>
+                                <div class="detail-value">${video.upload_date || video.publish_date || 'Unknown'}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Available In</div>
+                                <div class="detail-value">${video.available_countries?.length || 0} countries</div>
+                            </div>
+                        </div>
+                    `;
+
+                    if (video.description) {
+                        html += `
+                            <div class="detail-item" style="grid-column: 1 / -1;">
+                                <div class="detail-label">Description</div>
+                                <div class="detail-value">${video.description}</div>
+                            </div>
+                        `;
+                    }
+
+                    if (video.keywords && video.keywords.length > 0) {
+                        html += `
+                            <div class="detail-item" style="grid-column: 1 / -1;">
+                                <div class="detail-label">Keywords</div>
+                                <div class="keywords">
+                                    ${video.keywords.map(keyword =>
+                            `<span class="keyword">${keyword}</span>`
+                        ).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    detailsContent.innerHTML = html;
+                    videoDetails.classList.add('active');
+
+                    // Scroll to details
+                    videoDetails.scrollIntoView({ behavior: 'smooth' });
+                }
+            } catch (error) {
+                console.error('Details error:', error);
+                alert('Could not load video details');
+            }
+        }
+
+        // Utility functions
+        function formatDuration(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+
+            if (hours > 0) {
+                return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+            return `${minutes}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) {
+                return (num / 1000000).toFixed(1) + 'M';
+            }
+            if (num >= 1000) {
+                return (num / 1000).toFixed(1) + 'K';
+            }
+            return num.toString();
+        }
+
+        function getThumbnailUrl(videoId, quality = 'maxres') {
+            return `https://i.ytimg.com/vi/${videoId}/${quality}default.jpg`;
+        }
+
+        // Event listeners
+        searchBtn.addEventListener('click', () => {
+            const query = searchInput.value.trim();
+            if (query) {
+                searchVideos(query);
+            }
+        });
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const query = searchInput.value.trim();
+                if (query) {
+                    searchVideos(query);
+                }
+            }
+        });
+
+        closePlayer.addEventListener('click', () => {
+            playerContainer.classList.remove('active');
+            videoPlayer.src = '';
+        });
+
+        closeDetails.addEventListener('click', () => {
+            videoDetails.classList.remove('active');
+        });
+
+        // Initialize
+        window.addEventListener('load', () => {
+            checkAPI();
+
+            // Pre-populate with popular search
+            searchVideos('music');
+
+            // Auto-focus search input
+            searchInput.focus();
+        });
+
+        // Example videos for demo (fallback if API is down)
+        const demoVideos = [
+            {
+                id: 'lLFoLJIXayk',
+                title: 'NF - FEAR',
+                author: 'NFrealmusic',
+                view_count: 10522912,
+                length_seconds: 270,
+                description: 'Official music video for "FEAR" by NF'
+            },
+            {
+                id: 'dQw4w9WgXcQ',
+                title: 'Never Gonna Give You Up',
+                author: 'RickAstleyVEVO',
+                view_count: 1500000000,
+                length_seconds: 213,
+                description: 'The official video for "Never Gonna Give You Up" by Rick Astley'
+            },
+            {
+                id: '9bZkp7q19f0',
+                title: 'GANGNAM STYLE',
+                author: 'officialpsy',
+                view_count: 4900000000,
+                length_seconds: 252,
+                description: 'PSY - GANGNAM STYLE'
+            },
+            {
+                id: 'kJQP7kiw5Fk',
+                title: 'Luis Fonsi - Despacito ft. Daddy Yankee',
+                author: 'LuisFonsiVEVO',
+                view_count: 8400000000,
+                length_seconds: 282,
+                description: 'Luis Fonsi - Despacito ft. Daddy Yankee'
+            }
+        ];
+    </script>
+</body>
+
+</html>
